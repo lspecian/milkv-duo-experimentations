@@ -47,7 +47,7 @@ flowchart LR
   SBI --> UB["LOADER_2ND: U-Boot 2021.10"]
   UB --> FIT["boot.sd (FIT):<br/>Linux 5.10 + device tree"]
   FIT --> ROOT["/dev/mmcblk0p2<br/>Buildroot root fs"]
-  style RTOS fill:#fde68a,stroke:#92400e
+  style RTOS fill:#fde68a,stroke:#92400e,color:#111827
 ```
 Both `fip.bin` and `boot.sd` sit on the card's FAT partition (`/boot` on Linux). Only the highlighted part,
 BLCP_2ND, gets replaced in the [second-core guide](second-core.md).
