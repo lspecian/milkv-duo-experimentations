@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milk-V Duo</title>
+<style>
+:root{--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--s1:#257de0;--warn:#fbb315;--crit:#dc3c3d}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--s1:#338ced}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--page);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+h1{font-size:18px;margin:0 0 4px}
+.sub{color:var(--ink2);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--surface);border-radius:8px;padding:16px;position:relative}
+.label{color:var(--ink2);font-size:13px}
+.value{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;margin:2px 0 8px}
+.unit{font-size:14px;font-weight:400;color:var(--ink2);margin-left:4px}
+svg{display:block;width:100%;height:64px;overflow:visible}
+.rng{color:var(--ink2);font-size:11px;margin-top:4px;font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;padding:3px 6px;border-radius:4px;white-space:nowrap;display:none;font-variant-numeric:tabular-nums}
+details{margin-top:20px;color:var(--ink2)}
+table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+td{padding:2px 12px 2px 0;color:var(--ink)}
+td:first-child{color:var(--ink2)}
+.stale{color:var(--crit)}
+.top{background:var(--surface);border-radius:8px;padding:16px;margin-top:16px;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-x:auto}
+.top .hd{color:var(--ink2);white-space:pre;margin-bottom:8px}
+.top table{margin:0;width:100%}
+.top th{text-align:right;font-weight:600;color:var(--ink2);padding:0 12px 2px 0}
+.top td{text-align:right;padding:0 12px 0 0;color:var(--ink);white-space:nowrap}
+.top th:last-child,.top td:last-child{text-align:left;width:100%}
+.top td.kt{color:var(--ink2)}
+.top tr.d td{color:var(--warn)}
+.rtos{background:var(--surface);border-radius:8px;padding:16px;margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+.rtos .label{flex-basis:100%}
+.rtos .st{font-variant-numeric:tabular-nums}
+.rtos .st b{font-size:20px;font-weight:600}
+.rtos .btns{display:flex;gap:6px;flex-wrap:wrap}
+.rtos button{font:inherit;font-size:13px;padding:4px 10px;border-radius:6px;border:1px solid var(--grid);background:var(--page);color:var(--ink);cursor:pointer}
+.rtos button[aria-pressed="true"]{background:var(--s1);border-color:var(--s1);color:#fff}
+.rtos button:disabled{opacity:.5;cursor:default}
+</style>
+</head>
+<body>
+<h1>Milk-V Duo</h1>
+<p class="sub">CV1800B · <span id="status">connecting…</span></p>
+<div class="grid" id="cards"></div>
+<div class="rtos" aria-label="Second core, FreeRTOS">
+<div class="label">Second core · FreeRTOS (700 MHz C906, via mailbox)</div>
+<div class="st">up <b id="rt-up">–</b></div>
+<div class="st">LED <b id="rt-led">–</b></div>
+<div class="st"><span id="rt-tog"></span></div>
+<div class="btns" role="group" aria-label="Blink LED">
+<button data-ms="0">Off</button><button data-ms="1000">1 s</button><button data-ms="500">500 ms</button><button data-ms="250">250 ms</button><button data-ms="100">100 ms</button><button data-ms="50">50 ms</button>
+</div></div>
+<div class="top" aria-label="Processes, like top"><div class="hd" id="top-hd">top: waiting for data…</div>
+<table><thead><tr><th>PID</th><th>S</th><th>%CPU</th><th>RES</th><th>COMMAND</th></tr></thead><tbody id="top-rows"></tbody></table></div>
+<details><summary>All metrics (table)</summary><table id="raw"></table></details>
+<script>
+const CARDS=[
+ {id:'room',label:'Room temperature',unit:'°C',get:m=>m['duo_room_temperature_celsius'],fmt:v=>v.toFixed(1),span:2,signed:true},
+ {id:'rh',label:'Humidity',unit:'%',get:m=>m['duo_room_humidity_percent'],fmt:v=>v.toFixed(1),span:10},
+ {id:'temp',label:'SoC temperature',unit:'°C',get:m=>m['duo_temperature_celsius'],fmt:v=>v.toFixed(1),span:5,signed:true},
+ {id:'mem',label:'Memory available',unit:'MB',get:m=>m['duo_memory_bytes{kind="MemAvailable"}']/1048576,fmt:v=>v.toFixed(1),span:4},
+ {id:'load',label:'Load average (1 min)',unit:'',get:m=>m['duo_load{window="1m"}'],fmt:v=>v.toFixed(2),span:2},
+ {id:'up',label:'Uptime',unit:'',get:m=>m['duo_uptime_seconds'],fmt:v=>{const h=Math.floor(v/3600),mi=Math.floor(v%3600/60);return h+'h '+mi+'m'},noChart:true},
+];
+const POLL=2000,KEEP=150,hist={};
+const root=document.getElementById('cards');
+for(const c of CARDS){
+ hist[c.id]=[];
+ const el=document.createElement('div');el.className='card';
+ el.innerHTML=`<div class="label">${c.label}</div><div class="value"><span id="v-${c.id}">–</span><span class="unit">${c.unit}</span></div>`+
+  (c.noChart?'':`<svg id="s-${c.id}" viewBox="0 0 240 64" preserveAspectRatio="none" role="img" aria-label="${c.label}, last 5 minutes"></svg><div class="rng" id="r-${c.id}"></div><div class="tip" id="t-${c.id}"></div>`);
+ root.appendChild(el);
+ if(!c.noChart)hover(c);
+}
+function parse(txt){const m={};for(const l of txt.split('\n')){if(!l||l[0]==='#')continue;const i=l.lastIndexOf(' ');m[l.slice(0,i)]=parseFloat(l.slice(i+1))}return m}
+function draw(c){
+ const s=document.getElementById('s-'+c.id),h=hist[c.id];if(h.length<2){s.innerHTML='';return}
+ const vs=h.map(p=>p.v);let lo=Math.min(...vs),hi=Math.max(...vs);const mid=(lo+hi)/2,sp=Math.max((hi-lo)*1.2,c.span);lo=mid-sp/2;hi=mid+sp/2;if(!c.signed&&lo<0){hi-=lo;lo=0}
+ const W=240,H=64,x=i=>i*(W/(KEEP-1))+(KEEP-h.length)*(W/(KEEP-1)),y=v=>H-(v-lo)/(hi-lo)*H;
+ c._sc={x,y,lo,hi};
+ document.getElementById('r-'+c.id).textContent='scale '+c.fmt(lo)+' – '+c.fmt(hi)+(c.unit?' '+c.unit:'')+' · 5 min';
+ const d=h.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.v).toFixed(1)).join('');
+ s.innerHTML=`<line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="var(--grid)" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
+  `<path d="${d}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`+
+  `<line id="x-${c.id}" y1="0" y2="${H}" stroke="var(--ink2)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden"/>`;
+}
+function hover(c){
+ const s=document.getElementById('s-'+c.id),t=document.getElementById('t-'+c.id);
+ s.addEventListener('pointermove',e=>{
+  const h=hist[c.id];if(h.length<2||!c._sc)return;
+  const r=s.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*240;
+  let best=0,bd=1e9;h.forEach((p,i)=>{const dd=Math.abs(c._sc.x(i)-px);if(dd<bd){bd=dd;best=i}});
+  const p=h[best],xl=document.getElementById('x-'+c.id);xl.setAttribute('x1',c._sc.x(best));xl.setAttribute('x2',c._sc.x(best));xl.setAttribute('visibility','visible');
+  t.textContent=c.fmt(p.v)+(c.unit?' '+c.unit:'')+' · '+p.t.toLocaleTimeString();
+  t.style.display='block';const card=s.parentElement.getBoundingClientRect();
+  t.style.left=Math.min(e.clientX-card.left+8,card.width-t.offsetWidth-4)+'px';t.style.top=(r.top-card.top-24)+'px';
+ });
+ s.addEventListener('pointerleave',()=>{t.style.display='none';const xl=document.getElementById('x-'+c.id);if(xl)xl.setAttribute('visibility','hidden')});
+}
+let last=0;
+async function tick(){
+ try{
+  const r=await fetch('/metrics',{cache:'no-store'});const m=parse(await r.text());const now=new Date();last=Date.now();
+  for(const c of CARDS){const v=c.get(m);if(v==null||isNaN(v))continue;document.getElementById('v-'+c.id).textContent=c.fmt(v);
+   if(!c.noChart){hist[c.id].push({t:now,v});if(hist[c.id].length>KEEP)hist[c.id].shift();draw(c)}}
+  document.getElementById('raw').innerHTML=Object.entries(m).map(([k,v])=>`<tr><td>${k.replace(/</g,'&lt;')}</td><td>${v}</td></tr>`).join('');
+  const st=document.getElementById('status');st.textContent='live, every 2 s · last 5 min';st.className='';
+ }catch(e){const st=document.getElementById('status');st.textContent='no data (board unreachable?)';st.className='stale'}
+}
+let prevTop=null,lastM={};
+async function topTick(){
+ try{
+  const j=await (await fetch('/top',{cache:'no-store'})).json();
+  const prev=prevTop;prevTop=j;
+  const dt=prev?j.total-prev.total:0,pt={};if(prev)for(const p of prev.procs)pt[p.pid]=p.t;
+  const rows=j.procs.map(p=>({...p,cpu:dt>0&&pt[p.pid]!=null?100*(p.t-pt[p.pid])/dt:0}));
+  rows.sort((a,b)=>b.cpu-a.cpu||(b.s==='D')-(a.s==='D')||b.rss-a.rss);
+  const n=s=>rows.filter(p=>p.s===s).length,up=lastM['duo_uptime_seconds']||0;
+  const la=['1m','5m','15m'].map(w=>(lastM[`duo_load{window="${w}"}`]??0).toFixed(2)).join(' ');
+  document.getElementById('top-hd').textContent=
+   `${j.kernel} ${j.arch} · up ${Math.floor(up/3600)}h ${Math.floor(up%3600/60)}m · load average: ${la}\n`+
+   `Tasks: ${rows.length} total, ${n('R')} running, ${n('S')+n('I')} sleeping, ${n('D')} uninterruptible (D: counted in load)`;
+  const e=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  document.getElementById('top-rows').innerHTML=rows.slice(0,12).map(p=>
+   `<tr${p.s==='D'?' class="d"':''}><td>${p.pid}</td><td>${p.s}</td><td>${p.cpu.toFixed(1)}</td><td>${p.rss?p.rss+'K':'0'}</td><td class="${p.k?'kt':''}">${p.k?'['+e(p.cmd)+']':e(p.cmd)}</td></tr>`).join('');
+ }catch(e){}
+}
+const _parse=parse;parse=t=>(lastM=_parse(t));
+function fmtUp(sec){sec=Math.floor(sec);const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);return d?`${d}d ${h}h`:h?`${h}h ${m}m`:m?`${m}m ${sec%60}s`:`${sec}s`}
+function showRtos(j){
+  if(!j||!j.ok){document.getElementById('rt-up').textContent='no answer';return}
+  document.getElementById('rt-up').textContent=fmtUp(j.ticks/j.hz);
+  document.getElementById('rt-led').textContent=j.blink_ms?`every ${j.blink_ms} ms`:'off';
+  if(j.toggles!==null)document.getElementById('rt-tog').textContent=`${j.toggles} toggles before the last change`;
+  document.querySelectorAll('.rtos button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.ms===j.blink_ms)));
+}
+async function rtosTick(){try{showRtos(await (await fetch('/rtos')).json())}catch(e){showRtos(null)}}
+document.querySelectorAll('.rtos button').forEach(b=>b.addEventListener('click',async()=>{
+  document.querySelectorAll('.rtos button').forEach(x=>x.disabled=true);
+  try{showRtos(await (await fetch('/rtos/blink?ms='+b.dataset.ms)).json())}catch(e){showRtos(null)}
+  document.querySelectorAll('.rtos button').forEach(x=>x.disabled=false);
+}));
+tick();setInterval(tick,POLL);topTick();setInterval(topTick,POLL);rtosTick();setInterval(rtosTick,POLL);
+</script>
+</body>
+</html>

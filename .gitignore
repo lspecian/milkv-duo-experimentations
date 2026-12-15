@@ -1,0 +1,5 @@
+toolchain/
+sdk/
+target/
+fip/*.bin
+fip/parts*/

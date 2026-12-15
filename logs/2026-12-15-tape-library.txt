@@ -1,0 +1,18 @@
+--- export the drive (3 files from earlier)
+exported tapes/session1.tap: 3 files, 271 records, 1149354 bytes
+tapes/session1.tap: 3 files, 271 records, 1149354 bytes
+--- mktap from files
+tapes/etc.tap: 3 files, 5 records, 1842 bytes
+tapes/etc.tap: 3 files, 5 records, 1842 bytes
+--- mount etc.tap, list, export again, compare
+
+mounted tapes/etc.tap: 8 records + marks in 0.1 s
+8/8 recordsfile 0: 1 records, 101 bytes, record sizes {101}
+file 1: 3 records, 1357 bytes, record sizes {333, 512}
+file 2: 1 records, 384 bytes, record sizes {384}
+-- end of data
+exported /tmp/etc-back.tap: 3 files, 5 records, 1842 bytes
+073a6d0aeadf8c5525ab55a8954b6ba1  tapes/etc.tap
+073a6d0aeadf8c5525ab55a8954b6ba1  /tmp/etc-back.tap
+--- TUI snapshot
+ DUO VIRTUAL TAPE LIBRARY · drive 0 = FreeRTOS on the 700 MHz C906 LIBRARY /root/tapes etc.tap 3 files 1.8 KB session1.tap 3 files 1122.4 KB DRIVE 0 tape - READY BOT TM EOT BUSY ERR head 1 KB reel ░░░░░░░░░░░░░░░░ 0.0% (bar = first 5% of a 2400 ft reel) LOG library started ↑↓ select m mount x export r rewind l load d list drive g refresh q quit 

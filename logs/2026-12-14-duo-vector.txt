@@ -1,0 +1,25 @@
+== 1. Does vsetvli run, and what is VLEN? (RVV 0.7.1 encoding)
+  e8  m1: vl = 16   vtype = 0x0  -> VLEN = 128 bits
+  e16 m1: vl = 8    vtype = 0x4  -> VLEN = 128 bits
+  e32 m1: vl = 4    vtype = 0x8  -> VLEN = 128 bits
+  e64 m1: vl = 2    vtype = 0xc  -> VLEN = 128 bits
+  e32 m4: vl = 16   vtype = 0xa  -> VLEN = 128 bits
+  e32 m8: vl = 32   vtype = 0xb  -> VLEN = 128 bits
+
+== 2. The same request in ratified RVV 1.0 encoding (e32 m1)
+  vtype field 0x10: vl = 0, vtype = 0x8000000000000000, vill = 1
+  (0.7.1 reads those bits as SEW=128: unsupported, so vill is set and vl = 0)
+
+== 3. Correctness
+  vadd i32, n=4096: matches scalar | n=1003 (short last chunk): matches scalar
+  vfmacc dot f32, n=4096: vector 24570 scalar 24570 -> matches
+  2000 repeats (context switches may hit vector state): 0 wrong
+
+== 3b. Tail policy: what happens to elements past vl?
+  after vl=2 op on [-1,-1,-1,-1]: [-2, -2, 0, 0] -> tail ZEROED (0.7.1 policy)
+
+== 4. Speed (n=4096, 16 KB per array, fits in L1)
+  dot f32 scalar:   689.0 ms     238 MFLOP/s
+  dot f32 vector:    98.9 ms    1656 MFLOP/s  (7.0x)
+  add i32 scalar:  1192.2 ms      69 Mop/s
+  add i32 vector:   308.0 ms     266 Mop/s  (3.9x)

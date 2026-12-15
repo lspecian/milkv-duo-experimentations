@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duo tape library</title>
+<style>
+:root{--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--s1:#257de0;--good:#2e9e5b;--warn:#fbb315;--crit:#dc3c3d}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--s1:#338ced;--good:#3fb871}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--page);color:var(--ink);font:14px/1.4 system-ui,sans-serif;max-width:980px}
+h1{font-size:18px;margin:0 0 4px}.sub{color:var(--ink2);margin:0 0 20px}
+.row{display:grid;grid-template-columns:minmax(280px,1fr) minmax(280px,1.3fr);gap:16px}
+@media (max-width:700px){.row{grid-template-columns:1fr}}
+.card{background:var(--surface);border-radius:8px;padding:16px}
+.label{color:var(--ink2);font-size:13px;margin-bottom:8px}
+.lamps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.lamp{font:600 12px ui-monospace,Consolas,monospace;padding:3px 8px;border-radius:4px;border:1px solid var(--grid);color:var(--ink2)}
+.lamp.on{color:#fff;border-color:transparent}
+.lamp.on.g{background:var(--good)}.lamp.on.w{background:var(--warn);color:#191919}.lamp.on.c{background:var(--crit)}
+.kv{font-variant-numeric:tabular-nums;margin:4px 0}.kv b{font-size:20px;font-weight:600}
+.reel{height:10px;border-radius:5px;background:var(--grid);overflow:hidden;margin:6px 0 2px}
+.reel div{height:100%;background:var(--s1);border-radius:5px;transition:width .2s}
+.note{color:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums}
+.busy{color:var(--warn);font-weight:600;min-height:20px;margin-top:8px}
+button,.up{font:inherit;font-size:13px;padding:4px 10px;border-radius:6px;border:1px solid var(--grid);background:var(--page);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;color:var(--ink2);font-size:12px;padding:4px 8px 4px 0;border-bottom:1px solid var(--grid)}
+td{padding:6px 8px 6px 0;border-bottom:1px solid var(--grid)}
+td.n{text-align:right}th.n{text-align:right}
+tr.m td:first-child::before{content:"◉ ";color:var(--s1)}
+a{color:var(--s1)}
+.log{font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--ink2);margin-top:16px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Duo tape library</h1>
+<p class="sub">Drive 0 is FreeRTOS on the Duo's 700 MHz second core. The tape is a microSD card on the chip's SPI controller, in SIMH .tap format. The library is .tap files on Linux.</p>
+<div class="row">
+ <div class="card" aria-live="polite">
+  <div class="label">Drive 0</div>
+  <div class="kv">tape <b id="mounted">-</b></div>
+  <div class="lamps" id="lamps"></div>
+  <div class="kv">head <b id="pos">0</b> KB</div>
+  <div class="reel" role="meter" aria-label="Tape position on a 2400 ft reel" aria-valuemin="0" aria-valuemax="100" id="reelm"><div id="reel" style="width:0"></div></div>
+  <div class="note" id="reeln">0.0% of a 2400 ft reel at 1600 bpi</div>
+  <div class="busy" id="busy"></div>
+  <div class="btns">
+   <button data-a="load">Load</button><button data-a="rewind">Rewind</button><button data-a="list">List drive</button><button data-a="export">Export to library</button>
+  </div>
+ </div>
+ <div class="card">
+  <div class="label">Library</div>
+  <table><thead><tr><th>Tape</th><th class="n">Files</th><th class="n">Records</th><th class="n">KB</th><th></th></tr></thead><tbody id="tapes"></tbody></table>
+  <div class="btns"><label class="up">Add a file as a new tape <input type="file" id="file" hidden></label></div>
+ </div>
+</div>
+<div class="log" id="log"></div>
+<script>
+const $=id=>document.getElementById(id);
+const L=[["READY",0x20,"g"],["BOT",0x01,"g"],["TM",0x04,"w"],["EOT",0x02,"c"],["BUSY",0x08,"w"],["ERR",0x10,"c"]];
+let st={};
+async function post(a,q=""){await fetch("/api/"+a+q,{method:"POST"});poll();}
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function render(){
+ $("mounted").textContent=st.mounted||"-";
+ // the drive sets its position to 0 when a rewind starts; BOT lights only once the tape is there
+ const fl=st.flags&0x08?st.flags&~0x01:st.flags;
+ $("lamps").innerHTML=L.map(([n,b,c])=>`<span class="lamp ${fl&b?"on "+c:""}">${n}</span>`).join("");
+ $("pos").textContent=st.pos_kb.toLocaleString();
+ const pct=st.pos_kb*1024/46080000*100;
+ $("reel").style.width=Math.min(100,pct*20)+"%";$("reelm").setAttribute("aria-valuenow",pct.toFixed(1));
+ $("reeln").textContent=pct.toFixed(2)+"% of a 2400 ft reel at 1600 bpi (bar shows the first 5%)";
+ $("busy").textContent=st.job||"";
+ document.querySelectorAll("button").forEach(b=>b.disabled=!!st.job);
+ $("tapes").innerHTML=st.tapes.map(t=>`<tr class="${t.name==st.mounted?"m":""}"><td>${esc(t.name)}</td><td class="n">${t.files}</td><td class="n">${t.records}</td><td class="n">${(t.bytes/1024).toFixed(1)}</td><td><button data-m="${esc(t.name)}" ${st.job?"disabled":""}>Mount</button> <a href="/tapes/${encodeURIComponent(t.name)}" download>.tap</a></td></tr>`).join("")||`<tr><td colspan=5 class="note">No tapes yet.</td></tr>`;
+ $("log").textContent=st.log.slice().reverse().join("\n");
+}
+async function poll(){try{st=await (await fetch("/api/state")).json();render();}catch(e){$("busy").textContent="no connection to the Duo";}}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.a)post(b.dataset.a);
+ if(b.dataset.m&&confirm("Mount "+b.dataset.m+"? This rewrites the tape on the card."))post("mount","?name="+encodeURIComponent(b.dataset.m));});
+$("file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;
+ await fetch("/api/upload?name="+encodeURIComponent(f.name),{method:"POST",body:f});e.target.value="";poll();});
+poll();setInterval(poll,500);
+</script>
+</body>
+</html>

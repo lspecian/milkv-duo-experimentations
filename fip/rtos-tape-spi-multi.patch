@@ -1,0 +1,566 @@
+diff --git a/freertos/cvitek/task/comm/src/riscv64/comm_main.c b/freertos/cvitek/task/comm/src/riscv64/comm_main.c
+index 502f5f7a..4a77036e 100644
+--- a/freertos/cvitek/task/comm/src/riscv64/comm_main.c
++++ b/freertos/cvitek/task/comm/src/riscv64/comm_main.c
+@@ -68,6 +68,512 @@ volatile unsigned long *mailbox_context; // mailbox buffer context is 64 Bytess
+  ****************************************************************************/
+ DEFINE_CVI_SPINLOCK(mailbox_lock, SPIN_MBOX);
+ 
++/* milkv-duo demo (2026-12-15): LED blink driven by the second core.
++ * CMD_TEST_C (0x12): param = half-period in ms (0 = stop). Reply: toggles so far. */
++#define DUO_LED_BASE 0x03022000
++#define DUO_LED_BIT  (1u << 24)
++static volatile TickType_t blink_half_ticks = 0;
++static volatile unsigned int blink_toggles = 0;
++static TaskHandle_t blink_task = NULL;
++
++static void prvBlinkTask(void *pvParameters)
++{
++	(void)pvParameters;
++	volatile uint32_t *dr  = (volatile uint32_t *)(DUO_LED_BASE + GPIO_SWPORTA_DR);
++	volatile uint32_t *ddr = (volatile uint32_t *)(DUO_LED_BASE + GPIO_SWPORTA_DDR);
++	TickType_t last;
++
++	for (;;) {
++		while (blink_half_ticks == 0)
++			ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
++		*ddr |= DUO_LED_BIT;
++		last = xTaskGetTickCount();
++		while (blink_half_ticks != 0) {
++			vTaskDelayUntil(&last, blink_half_ticks); /* drift-free: next edge = last + period */
++			*dr ^= DUO_LED_BIT;
++			blink_toggles++;
++		}
++	}
++}
++
++/* milkv-duo tape project (2026-12-15): bit-banged SPI to an SD card on GP6-GP9.
++ * GP6 SCK = PWR_GPIO[23], GP7 MOSI = [22], GP8 MISO = [21], GP9 CS = [18]; bank 0x05021000.
++ * Linux sets these pins to SPI2 while it boots, so we set them to GPIO (func 3) right before use.
++ * CMD_TEST_A (0x10), param 0: init card + read block 0. Reply: status << 24 | byte sum of block 0. */
++#define SD_GPIO   0x05021000
++#define SD_DR     (*(volatile uint32_t *)(SD_GPIO + 0x00))
++#define SD_DDR    (*(volatile uint32_t *)(SD_GPIO + 0x04))
++#define SD_EXT    (*(volatile uint32_t *)(SD_GPIO + 0x50))
++#define SD_SCK    (1u << 23)
++#define SD_MOSI   (1u << 22)
++#define SD_MISO   (1u << 21)
++#define SD_CS     (1u << 18)
++#define SD_FMUX(off) (*(volatile uint32_t *)(0x03001000 + (off)))
++
++static unsigned int sd_half = 200;          /* busy-wait loops per half clock */
++static unsigned char sd_block[512];
++
++/* Shadow of the data register: writes only, no read-modify-write. The PWR_GPIO bank is slow to
++ * access, so the fast path does 2 writes + 1 read per bit. Refreshed from the register per op. */
++static uint32_t sd_dr;
++static inline void sd_set(uint32_t m, int on) { sd_dr = on ? (sd_dr | m) : (sd_dr & ~m); SD_DR = sd_dr; }
++static inline void sd_wait(void) { for (volatile unsigned int i = 0; i < sd_half; i++) (void)SD_EXT; }
++
++/* Hardware SPI (2026-12-15): SPI2 = DesignWare APB SSI 3.21 at 0x041A0000, 187.5 MHz input,
++ * 16-entry FIFOs, Linux leaves it enabled. Card init stays bit-banged at <400 kHz; then GP6-8 are
++ * muxed to SPI2 (func 1) and data moves through the FIFO. CS (GP9) stays a GPIO so it can be held
++ * low across a whole command; the controller's own CS deasserts whenever its FIFO runs empty.
++ * Linux must not use /dev/spidev0.0 meanwhile. */
++#define SSI(off)  (*(volatile uint32_t *)(0x041A0000 + (off)))
++#define SSI_CTRLR0 0x00
++#define SSI_SSIENR 0x08
++#define SSI_SER    0x10
++#define SSI_BAUDR  0x14
++#define SSI_RXFLR  0x24
++#define SSI_IMR    0x2c
++#define SSI_DR     0x60
++static int sd_hw;
++static unsigned int sd_div = 16;           /* 187.5 MHz / 16 = 11.7 MHz */
++
++static void hw_on(void)
++{
++	SSI(SSI_SSIENR) = 0;
++	SSI(SSI_CTRLR0) = 0x7;                  /* 8-bit frames, Motorola SPI mode 0, TX+RX */
++	SSI(SSI_BAUDR) = sd_div;
++	SSI(SSI_IMR) = 0;
++	SSI(SSI_SER) = 1;
++	SSI(SSI_SSIENR) = 1;
++	SD_FMUX(0xa0) = 1; SD_FMUX(0x9c) = 1; SD_FMUX(0x98) = 1;   /* SCK, SDO, SDI; CS stays GPIO */
++	sd_hw = 1;
++}
++
++static void hw_off(void)
++{
++	SD_FMUX(0xa0) = 3; SD_FMUX(0x9c) = 3; SD_FMUX(0x98) = 3;
++	sd_hw = 0;
++}
++
++/* Full-duplex burst; tx NULL = send 0xFF, rx NULL = discard. Keeps at most 16 bytes in flight. */
++static void spi_bulk(const unsigned char *tx, unsigned char *rx, unsigned int n)
++{
++	unsigned int sent = 0, recv = 0;
++	while (recv < n) {
++		while (sent < n && sent - recv < 16) { SSI(SSI_DR) = tx ? tx[sent] : 0xFF; sent++; }
++		unsigned int k = SSI(SSI_RXFLR);
++		while (k--) { unsigned char v = SSI(SSI_DR); if (rx) rx[recv] = v; recv++; }
++	}
++}
++
++static unsigned char sd_xfer(unsigned char out)
++{
++	unsigned char in = 0;
++	if (sd_hw) { SSI(SSI_DR) = out; while (SSI(SSI_RXFLR) == 0) ; return SSI(SSI_DR); }
++	if (sd_half == 0) {
++		uint32_t lo = sd_dr & ~(SD_SCK | SD_MOSI);
++		for (int i = 7; i >= 0; i--) {
++			uint32_t v = lo | (((out >> i) & 1) ? SD_MOSI : 0);
++			SD_DR = v;                  /* SCK low, data out */
++			SD_DR = v | SD_SCK;         /* rising edge: card samples */
++			in = (in << 1) | ((SD_EXT & SD_MISO) ? 1 : 0);
++		}
++		sd_dr = lo | SD_MOSI;
++		SD_DR = sd_dr;                      /* idle: SCK low, MOSI high */
++		return in;
++	}
++	for (int i = 7; i >= 0; i--) {
++		sd_set(SD_MOSI, (out >> i) & 1);
++		sd_wait();
++		sd_set(SD_SCK, 1);
++		sd_wait();
++		in = (in << 1) | ((SD_EXT & SD_MISO) ? 1 : 0);
++		sd_set(SD_SCK, 0);
++	}
++	return in;
++}
++
++static unsigned char sd_cmd(unsigned char c, uint32_t arg, unsigned char crc)
++{
++	sd_xfer(0xFF);
++	sd_xfer(0x40 | c); sd_xfer(arg >> 24); sd_xfer(arg >> 16); sd_xfer(arg >> 8); sd_xfer(arg); sd_xfer(crc);
++	for (int i = 0; i < 16; i++) { unsigned char r = sd_xfer(0xFF); if (!(r & 0x80)) return r; }
++	return 0xFF;
++}
++
++/* Returns 0 on success, else a step number 1..6 */
++static int sd_init_read0(unsigned int *sum)
++{
++	hw_off();
++	SD_FMUX(0x8c) = 3;
++	SD_DDR = (SD_DDR | SD_SCK | SD_MOSI | SD_CS) & ~SD_MISO;
++	sd_dr = SD_DR;
++	sd_set(SD_CS, 1); sd_set(SD_SCK, 0); sd_set(SD_MOSI, 1);
++	sd_half = 200;
++	for (int i = 0; i < 10; i++) sd_xfer(0xFF);
++	sd_set(SD_CS, 0); sd_xfer(0xFF);
++	int ret = 0;
++	if (sd_cmd(0, 0, 0x95) != 0x01) { ret = 1; goto out; }
++	if (sd_cmd(8, 0x1AA, 0x87) != 0x01) { ret = 2; goto out; }
++	for (int i = 0; i < 4; i++) sd_xfer(0xFF);
++	int ok = 0;
++	for (int i = 0; i < 2000 && !ok; i++) { sd_cmd(55, 0, 0x65); ok = (sd_cmd(41, 0x40000000, 0x77) == 0); }
++	if (!ok) { ret = 3; goto out; }
++	sd_half = 0;
++	if (sd_cmd(17, 0, 0xFF) != 0) { ret = 4; goto out; }
++	unsigned char tok = 0xFF;
++	for (int i = 0; i < 200000 && tok == 0xFF; i++) tok = sd_xfer(0xFF);
++	if (tok != 0xFE) { ret = 5; goto out; }
++	unsigned int s = 0;
++	for (int i = 0; i < 512; i++) { sd_block[i] = sd_xfer(0xFF); s += sd_block[i]; }
++	sd_xfer(0xFF); sd_xfer(0xFF);
++	*sum = s;
++	if (sd_block[510] != 0x55 || sd_block[511] != 0xAA) ret = 6;
++out:
++	sd_set(SD_CS, 1); sd_xfer(0xFF);
++	if ((ret == 0 || ret == 6) && sd_div) hw_on();
++	return ret;
++}
++
++/* Shared buffer for Linux (2026-12-15). Lives in FreeRTOS's RAM (0x83f40000..0x84000000), which is
++ * outside Linux's System RAM, so Linux maps it through /dev/mem. Mailbox CMD_TEST_A param layout:
++ *   bits 31..28 op, 27..22 count (blocks, 1..32), 21..0 lba
++ * op 0 init + read block 0 -> status<<24 | sum      op 1 -> buffer physical address
++ * op 2 read count blocks at lba into buffer, then flush dcache   op 3 same, no flush
++ * op 4 sum of count blocks of buffer after invalidate              op 5 same, no invalidate
++ * op 6 fill count blocks with pattern (seed = lba), flush          op 7 same, no flush
++ * op 8 cycles for 1000 accesses (lba 0 GPIO read, 1 GPIO write, 2 RAM read, 3 SPI2 register read)
++ * op 10 SPI clock: lba = divider of 187.5 MHz (even), 0 = bit-banging; reply kHz */
++#include "arch_helpers.h"
++#define SHM_BLOCKS 32
++static unsigned char shm_buf[SHM_BLOCKS * 512] __attribute__((aligned(64)));
++static int sd_ready;
++
++static int sd_read_block(uint32_t lba, unsigned char *dst)
++{
++	sd_set(SD_CS, 0); sd_xfer(0xFF);
++	int ret = 0;
++	if (sd_cmd(17, lba, 0xFF) != 0) { ret = 4; goto out; }
++	unsigned char tok = 0xFF;
++	for (int i = 0; i < 200000 && tok == 0xFF; i++) tok = sd_xfer(0xFF);
++	if (tok != 0xFE) { ret = 5; goto out; }
++	if (sd_hw) spi_bulk(0, dst, 512); else for (int i = 0; i < 512; i++) dst[i] = sd_xfer(0xFF);
++	sd_xfer(0xFF); sd_xfer(0xFF);
++out:
++	sd_set(SD_CS, 1); sd_xfer(0xFF);
++	return ret;
++}
++
++static unsigned int shm_sum(unsigned int n)
++{
++	unsigned int s = 0;
++	for (unsigned int i = 0; i < n; i++) s += shm_buf[i];
++	return s;
++}
++
++/* ---- Tape drive (2026-12-15) ------------------------------------------------------------------
++ * The module's SD card is the tape. Block 0 = header ("DUOTAPE1"), the tape itself is a byte stream
++ * from LBA 2048 in SIMH .tap format: record = len32le, data, pad to even, len32le; tape mark = 0;
++ * end of medium = 0xFFFFFFFF (written after every write, like a real drive truncating the tape).
++ * Mailbox: op 9, param = 9<<28 | sub<<24 | arg (24 bits). Reply = flags<<24 | value (24 bits).
++ * sub 0 status (value = position in KB)   1 load (check header)   2 format (arg must be 0x5AFE)
++ *     3 rewind (busy for pos / 480 KB/s = 300 ips x 1600 bpi; value = rewind ms)
++ *     4 write record, arg = length, data from shm_buf   5 read record into shm_buf, value = length
++ *     6 write tape mark   7 space forward arg records   8 space back arg records          */
++#define TAPE_LBA0       2048u
++#define TAPE_LEN        46080000u          /* 2400 ft at 1600 bpi: EOT warning past this */
++#define TAPE_REWIND_BPS 480000u
++#define TF_BOT   0x01
++#define TF_EOT   0x02
++#define TF_TM    0x04
++#define TF_BUSY  0x08
++#define TF_ERR   0x10
++#define TF_READY 0x20
++#define TF_EOM   0x40
++static uint32_t tape_pos;
++static int tape_ready;
++static TickType_t rewind_end;
++static uint32_t c_lba = 0xFFFFFFFFu;
++static unsigned char c_blk[512];
++static int c_dirty;
++static const char tape_magic[8] = { 'D','U','O','T','A','P','E','1' };
++
++static int sd_write_block(uint32_t lba, const unsigned char *src)
++{
++	sd_set(SD_CS, 0); sd_xfer(0xFF);
++	int ret = 0;
++	if (sd_cmd(24, lba, 0xFF) != 0) { ret = 7; goto out; }
++	sd_xfer(0xFF); sd_xfer(0xFE);
++	if (sd_hw) spi_bulk(src, 0, 512); else for (int i = 0; i < 512; i++) sd_xfer(src[i]);
++	sd_xfer(0xFF); sd_xfer(0xFF);
++	unsigned char r = 0xFF;
++	for (int i = 0; i < 8 && r == 0xFF; i++) r = sd_xfer(0xFF);
++	if ((r & 0x1F) != 0x05) { ret = 8; goto out; }
++	for (int i = 0; i < 500000; i++) if (sd_xfer(0xFF) == 0xFF) goto out;   /* card busy programming */
++	ret = 9;
++out:
++	sd_set(SD_CS, 1); sd_xfer(0xFF);
++	return ret;
++}
++
++/* Multi-block transfers (2026-12-15): one command and one stop per run of whole blocks.
++ * Read:  CMD18, then per block wait for token FE + 512 data + 2 CRC; CMD12 to stop.
++ * Write: CMD25, then per block token FC + 512 data + 2 CRC, data response, busy; FD stop token. */
++static int sd_wait_ready(void)
++{
++	for (int i = 0; i < 500000; i++) if (sd_xfer(0xFF) == 0xFF) return 0;
++	return 9;
++}
++
++static int sd_read_multi(uint32_t lba, unsigned char *dst, uint32_t nblk)
++{
++	if (nblk == 1) return sd_read_block(lba, dst);
++	sd_set(SD_CS, 0); sd_xfer(0xFF);
++	int ret = 0;
++	if (sd_cmd(18, lba, 0xFF) != 0) { ret = 4; goto out; }
++	for (uint32_t b = 0; b < nblk; b++) {
++		unsigned char tok = 0xFF;
++		for (int i = 0; i < 200000 && tok == 0xFF; i++) tok = sd_xfer(0xFF);
++		if (tok != 0xFE) { ret = 5; break; }
++		if (sd_hw) spi_bulk(0, dst + b * 512, 512); else for (int i = 0; i < 512; i++) dst[b * 512 + i] = sd_xfer(0xFF);
++		sd_xfer(0xFF); sd_xfer(0xFF);
++	}
++	/* CMD12: the card may still be clocking out data; skip one stuff byte, then find R1, then wait busy */
++	sd_xfer(0x4C); sd_xfer(0); sd_xfer(0); sd_xfer(0); sd_xfer(0); sd_xfer(0x61);
++	sd_xfer(0xFF);
++	{ unsigned char r = 0xFF; for (int i = 0; i < 16 && (r & 0x80); i++) r = sd_xfer(0xFF); if (r & 0x80) ret = ret ? ret : 10; }
++	if (sd_wait_ready()) ret = ret ? ret : 9;
++out:
++	sd_set(SD_CS, 1); sd_xfer(0xFF);
++	return ret;
++}
++
++static int sd_write_multi(uint32_t lba, const unsigned char *src, uint32_t nblk)
++{
++	if (nblk == 1) return sd_write_block(lba, src);
++	sd_set(SD_CS, 0); sd_xfer(0xFF);
++	int ret = 0;
++	if (sd_cmd(25, lba, 0xFF) != 0) { ret = 7; goto out; }
++	for (uint32_t b = 0; b < nblk; b++) {
++		sd_xfer(0xFF); sd_xfer(0xFC);
++		if (sd_hw) spi_bulk(src + b * 512, 0, 512); else for (int i = 0; i < 512; i++) sd_xfer(src[b * 512 + i]);
++		sd_xfer(0xFF); sd_xfer(0xFF);
++		unsigned char r = 0xFF;
++		for (int i = 0; i < 8 && r == 0xFF; i++) r = sd_xfer(0xFF);
++		if ((r & 0x1F) != 0x05) { ret = 8; break; }
++		if (sd_wait_ready()) { ret = 9; break; }
++	}
++	sd_xfer(0xFD); sd_xfer(0xFF);
++	if (sd_wait_ready()) ret = ret ? ret : 9;
++out:
++	sd_set(SD_CS, 1); sd_xfer(0xFF);
++	return ret;
++}
++
++static int c_flush(void)
++{
++	if (c_dirty) { int e = sd_write_block(c_lba, c_blk); if (e) return e; c_dirty = 0; }
++	return 0;
++}
++
++static int c_load(uint32_t lba, int whole)
++{
++	if (lba == c_lba) return 0;
++	int e = c_flush(); if (e) return e;
++	if (!whole) { e = sd_read_block(lba, c_blk); if (e) { c_lba = 0xFFFFFFFFu; return e; } }
++	c_lba = lba;
++	return 0;
++}
++
++static int t_rw(uint32_t off, unsigned char *p, uint32_t n, int wr)
++{
++	while (n) {
++		uint32_t lba = TAPE_LBA0 + off / 512, o = off % 512, k = 512 - o;
++		if (o == 0 && n >= 1024) {
++			/* a run of whole blocks: bypass the one-block cache, one multi-block command */
++			uint32_t nblk = n / 512;
++			if (c_lba >= lba && c_lba < lba + nblk) {
++				if (wr) { c_dirty = 0; c_lba = 0xFFFFFFFFu; }       /* about to be overwritten */
++				else { int e = c_flush(); if (e) return e; }        /* card must have the latest */
++			}
++			int e = wr ? sd_write_multi(lba, p, nblk) : sd_read_multi(lba, p, nblk);
++			if (e) return e;
++			off += nblk * 512; p += nblk * 512; n -= nblk * 512;
++			continue;
++		}
++		if (k > n) k = n;
++		int e = c_load(lba, wr && o == 0 && k == 512); if (e) return e;
++		for (uint32_t i = 0; i < k; i++) { if (wr) c_blk[o + i] = p[i]; else p[i] = c_blk[o + i]; }
++		if (wr) c_dirty = 1;
++		off += k; p += k; n -= k;
++	}
++	return 0;
++}
++
++static int t_r32(uint32_t off, uint32_t *v)
++{
++	unsigned char b[4]; int e = t_rw(off, b, 4, 0);
++	*v = b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24;
++	return e;
++}
++
++static int t_w32(uint32_t off, uint32_t v)
++{
++	unsigned char b[4] = { v, v >> 8, v >> 16, v >> 24 };
++	return t_rw(off, b, 4, 1);
++}
++
++static int sd_ensure(void)
++{
++	if (sd_ready) return 0;
++	unsigned int sum; int st = sd_init_read0(&sum);
++	/* 6 = block 0 has no MBR signature: true for a formatted tape (block 0 = our header), card is fine */
++	sd_ready = (st == 0 || st == 6);
++	return sd_ready ? 0 : st;
++}
++
++static unsigned int tape_op(unsigned int sub, uint32_t arg)
++{
++	unsigned int f = 0, v = 0; int e = 0;
++	int busy = xTaskGetTickCount() < rewind_end;
++	if (busy && sub != 0) { f = TF_ERR; goto done; }
++	if (!tape_ready && sub > 2) { f = TF_ERR; goto done; }
++	switch (sub) {
++	case 0: v = tape_pos / 1024; break;
++	case 1: case 2: {
++		sd_ready = 0;                       /* load/format always set the card up from scratch */
++		if ((e = sd_ensure())) break;
++		unsigned char *h = c_blk;
++		if ((e = c_flush())) break;
++		c_lba = 0xFFFFFFFFu;
++		if (sub == 2) {
++			if (arg != 0x5AFE) { f = TF_ERR; v = 2; break; }
++			for (int i = 0; i < 512; i++) h[i] = 0;
++			for (int i = 0; i < 8; i++) h[i] = tape_magic[i];
++			const char *t = "Milk-V Duo tape, SIMH .tap stream from LBA 2048";
++			for (int i = 0; t[i]; i++) h[16 + i] = t[i];
++			if ((e = sd_write_block(0, h))) break;
++			tape_pos = 0; tape_ready = 1;
++			if ((e = t_w32(0, 0xFFFFFFFFu)) || (e = c_flush())) break;
++		} else {
++			if ((e = sd_read_block(0, h))) break;
++			for (int i = 0; i < 8; i++) if (h[i] != tape_magic[i]) { f = TF_ERR; v = 1; }
++			if (f) break;
++			tape_pos = 0; tape_ready = 1;
++		}
++		break;
++	}
++	case 3: {
++		if ((e = c_flush())) break;
++		uint64_t ms = (uint64_t)tape_pos * 1000 / TAPE_REWIND_BPS;
++		rewind_end = xTaskGetTickCount() + pdMS_TO_TICKS(ms);
++		tape_pos = 0; v = ms;
++		break;
++	}
++	case 4: {
++		uint32_t len = arg;
++		if (len == 0 || len > SHM_BLOCKS * 512) { f = TF_ERR; break; }
++		inv_dcache_range((uintptr_t)shm_buf, len);
++		uint32_t pad = len & 1, p = tape_pos;
++		unsigned char z = 0;
++		if ((e = t_w32(p, len))) break;
++		if ((e = t_rw(p + 4, shm_buf, len, 1))) break;
++		if (pad && (e = t_rw(p + 4 + len, &z, 1, 1))) break;
++		if ((e = t_w32(p + 4 + len + pad, len))) break;
++		tape_pos = p + 8 + len + pad;
++		if ((e = t_w32(tape_pos, 0xFFFFFFFFu)) || (e = c_flush())) break;
++		v = len;
++		break;
++	}
++	case 5: {
++		uint32_t len;
++		if ((e = t_r32(tape_pos, &len))) break;
++		if (len == 0) { tape_pos += 4; f = TF_TM; break; }
++		if (len == 0xFFFFFFFFu) { f = TF_EOM; break; }
++		uint32_t pad = len & 1;
++		if (len > SHM_BLOCKS * 512) { f = TF_ERR; v = len & 0xFFFFFF; tape_pos += 8 + len + pad; break; }
++		if ((e = t_rw(tape_pos + 4, shm_buf, len, 0))) break;
++		flush_dcache_range((uintptr_t)shm_buf, len);
++		tape_pos += 8 + len + pad; v = len;
++		break;
++	}
++	case 6:
++		if ((e = t_w32(tape_pos, 0))) break;
++		tape_pos += 4;
++		if ((e = t_w32(tape_pos, 0xFFFFFFFFu)) || (e = c_flush())) break;
++		break;
++	case 7: {
++		uint32_t len;
++		while (v < arg) {
++			if ((e = t_r32(tape_pos, &len))) break;
++			if (len == 0) { tape_pos += 4; f = TF_TM; break; }
++			if (len == 0xFFFFFFFFu) { f = TF_EOM; break; }
++			tape_pos += 8 + len + (len & 1); v++;
++		}
++		break;
++	}
++	case 8: {
++		uint32_t len;
++		while (v < arg && tape_pos > 0) {
++			if ((e = t_r32(tape_pos - 4, &len))) break;
++			if (len == 0) { tape_pos -= 4; f = TF_TM; break; }
++			tape_pos -= 8 + len + (len & 1); v++;
++		}
++		break;
++	}
++	default: f = TF_ERR;
++	}
++	if (e) { f |= TF_ERR; v = e; sd_ready = 0; c_lba = 0xFFFFFFFFu; c_dirty = 0; }  /* re-init on next use */
++done:
++	if (tape_ready) f |= TF_READY;
++	if (tape_pos == 0) f |= TF_BOT;
++	if (tape_pos >= TAPE_LEN) f |= TF_EOT;
++	if (xTaskGetTickCount() < rewind_end) f |= TF_BUSY;
++	return (f << 24) | (v & 0xFFFFFF);
++}
++
++static unsigned int shm_op(uint32_t param)
++{
++	unsigned int op = param >> 28, cnt = (param >> 22) & 0x3F, lba = param & 0x3FFFFF;
++	if (cnt == 0) cnt = 1;
++	if (cnt > SHM_BLOCKS) cnt = SHM_BLOCKS;
++	unsigned int n = cnt * 512, st = 0;
++	sd_dr = SD_DR;
++	switch (op) {
++	case 0: { unsigned int sum = 0; st = sd_init_read0(&sum); sd_ready = (st == 0); return (st << 24) | (sum & 0xFFFFFF); }
++	case 1: return (unsigned int)(uintptr_t)shm_buf;
++	case 2: case 3:
++		if ((st = sd_ensure())) return st << 24;
++		st = sd_read_multi(lba, shm_buf, cnt);
++		if (st) sd_ready = 0;
++		if (op == 2) flush_dcache_range((uintptr_t)shm_buf, n);
++		return (st << 24) | (shm_sum(n) & 0xFFFFFF);
++	case 4: case 5:
++		if (op == 4) inv_dcache_range((uintptr_t)shm_buf, n);
++		return shm_sum(n);
++	case 8: {   /* cycles (700 MHz) for 1000 register accesses: lba 0 = GPIO input read,
++	             * 1 = GPIO data write (same value), 2 = read of a plain RAM word */
++		volatile uint32_t *r = lba == 3 ? &SSI(SSI_RXFLR) : lba == 2 ? (volatile uint32_t *)shm_buf : (volatile uint32_t *)(SD_GPIO + (lba == 0 ? 0x50 : 0x00));
++		uint64_t a, b; uint32_t v = sd_dr;
++		__asm__ volatile("csrr %0, mcycle" : "=r"(a));
++		for (int i = 0; i < 1000; i++) { if (lba == 1) *r = v; else (void)*r; }
++		__asm__ volatile("csrr %0, mcycle" : "=r"(b));
++		return (unsigned int)(b - a);
++	}
++	case 9: return tape_op((param >> 24) & 0xF, param & 0xFFFFFF);
++	case 10:    /* lba = SPI clock divider (even, >= 2) or 0 = bit-banging; reply = clock in kHz */
++		if (lba & 1) lba++;
++		if (lba == 0) { sd_div = 0; hw_off(); return 0; }
++		if (lba < 2) lba = 2;
++		sd_div = lba;
++		if (sd_ready) hw_on();
++		return 187500 / lba;
++	case 6: case 7:
++		for (unsigned int i = 0; i < n; i++) shm_buf[i] = (unsigned char)(i * 7 + lba);
++		if (op == 6) flush_dcache_range((uintptr_t)shm_buf, n);
++		return shm_sum(n);
++	}
++	return 0xFF000000;
++}
++
+ void main_create_tasks(void)
+ {
+ 	u8 i = 0;
+@@ -93,6 +599,7 @@ void main_cvirtos(void)
+ 	/* Start the tasks and timer running. */
+ 	request_irq(MBOX_INT_C906_2ND, prvQueueISR, 0, "mailbox", (void *)0);
+ 	main_create_tasks();
++	xTaskCreate(prvBlinkTask, "BLINK", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 6, &blink_task);
+     /* Start the tasks and timer running. */
+     vTaskStartScheduler();
+ 
+@@ -139,25 +646,30 @@ void prvCmdQuRunTask(void *pvParameters)
+ 		xQueueReceive(gTaskCtx[0].queHandle, &rtos_cmdq, portMAX_DELAY);
+ 
+ 		switch (rtos_cmdq.cmd_id) {
+-			case CMD_TEST_A:
+-				//do something
+-				//send to C906B
++			case CMD_TEST_A: {
++				/* milkv-duo: SD card init + read block 0 (see sd_init_read0) */
++				unsigned int r = shm_op((uint32_t)rtos_cmdq.param_ptr);
+ 				rtos_cmdq.cmd_id = CMD_TEST_A;
+-				rtos_cmdq.param_ptr = 0x12345678;
++				rtos_cmdq.param_ptr = r;
++				}
+ 				rtos_cmdq.resv.valid.rtos_valid = 1;
+ 				rtos_cmdq.resv.valid.linux_valid = 0;
+-				printf("recv cmd(%d) from C906B...send [0x%x] to C906B\n", rtos_cmdq.cmd_id, rtos_cmdq.param_ptr);
+ 				goto send_label;
+ 			case CMD_TEST_B:
+-				//nothing to do
+-				printf("nothing to do...\n");
+-				break;
++				/* milkv-duo demo (2026-12-15): reply with the FreeRTOS tick count (200 Hz) */
++				rtos_cmdq.cmd_id = CMD_TEST_B;
++				rtos_cmdq.param_ptr = (unsigned int)xTaskGetTickCount();
++				rtos_cmdq.resv.valid.rtos_valid = 1;
++				rtos_cmdq.resv.valid.linux_valid = 0;
++				goto send_label;
+ 			case CMD_TEST_C:
+ 				rtos_cmdq.cmd_id = CMD_TEST_C;
+-				rtos_cmdq.param_ptr = 0x55aa;
++				blink_half_ticks = pdMS_TO_TICKS(rtos_cmdq.param_ptr);
++				if (blink_task)
++					xTaskNotifyGive(blink_task);
++				rtos_cmdq.param_ptr = blink_toggles;
+ 				rtos_cmdq.resv.valid.rtos_valid = 1;
+ 				rtos_cmdq.resv.valid.linux_valid = 0;
+-				printf("recv cmd(%d) from C906B...send [0x%x] to C906B\n", rtos_cmdq.cmd_id, rtos_cmdq.param_ptr);
+ 				goto send_label;
+ 			case CMD_DUO_LED:
+ 				rtos_cmdq.cmd_id = CMD_DUO_LED;

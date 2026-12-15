@@ -1,0 +1,35 @@
+ 00:00:52  up   0:00,  0 users,  load average: 1.70, 0.00, 0.46
+5b058a3588a1f05198f5caf0e4e96bc3  /boot/fip.bin
+ioctl=0,0 ticks 11164 -> 11366: 202 ticks in 1 s; FreeRTOS up 56.8 s
+GPIO input read : 261.5 cycles = 374 ns per access (700 MHz)
+GPIO data write : 260.9 cycles = 373 ns per access (700 MHz)
+RAM read (cached): 4.2 cycles = 6 ns per access (700 MHz)
+SPI2 register read: 51.9 cycles = 74 ns per access (700 MHz)
+loaded [READY BOT]
+bit-bang      : 128 blocks in  773.7 ms =     83 KB/s, status 0, sum 8330662
+SPI2  5.86 MHz: 128 blocks in  137.4 ms =    466 KB/s, status 0, sum 8330662
+SPI2 11.72 MHz: 128 blocks in   85.9 ms =    745 KB/s, status 0, sum 8330662
+SPI2 15.62 MHz: 128 blocks in   73.3 ms =    873 KB/s, status 0, sum 8330662
+SPI2 18.75 MHz: 128 blocks in   66.9 ms =    957 KB/s, status 0, sum 8330662
+SPI2 23.44 MHz: 128 blocks in   12.3 ms =   5196 KB/s, status 5, sum 8327968
+load: drive error, flags [READY BOT ERR] code 4
+SD via FreeRTOS -> ioctl=0 status 6 (no 55AA signature) block-0 byte sum 4306 in 107 ms
+SD link: SPI2 hardware, divider 16, 11.72 MHz
+loaded [READY BOT]
+file 0: 256 records, 1048576 bytes, record sizes {4096}
+file 1: 7 records, 100001 bytes, record sizes {1697, 16384}
+file 2: 8 records, 777 bytes, record sizes {77, 100}
+-- end of data
+--- mount + export at 11.7 MHz
+mounted tapes/session1.tap: 274 records + marks in 6.9 s
+exported /tmp/s1-back.tap: 3 files, 271 records, 1149354 bytes
+c5dc94bf3e6730feb7550683b36ab7f9  tapes/session1.tap
+c5dc94bf3e6730feb7550683b36ab7f9  /tmp/s1-back.tap
+--- write/read 1 MB raw file
+wrote 1048576 bytes in 64 records + tape mark, 3.7 s (280 KB/s) [READY]
+read 1048576 bytes in 64 records, 1.7 s (609 KB/s)
+16a6d63b1f330208b9d2f8c4e8fdd373  A.bin
+16a6d63b1f330208b9d2f8c4e8fdd373  /tmp/A.out
+mounted tapes/session1.tap: 274 records + marks in 5.2 s
+rewinding, 2399 ms of simulated tape travel
+at load point after 2480 ms [READY BOT]

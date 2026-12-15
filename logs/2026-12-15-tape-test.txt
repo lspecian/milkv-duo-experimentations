@@ -1,0 +1,54 @@
+ 00:00:44  up   0:00,  0 users,  load average: 1.46, 0.00, 0.38
+bcdf0a4cb62f29aadbded04198803194  /boot/fip.bin
+ioctl=0,0 ticks 9699 -> 9900: 201 ticks in 1 s; FreeRTOS up 49.5 s
+SD via FreeRTOS -> ioctl=0 status 0 (ok) block-0 byte sum 1538 in 107 ms
+[BOT] position 0 KB
+load: drive error, flags [BOT ERR] code 1
+formatted [READY BOT]
+[READY BOT] position 0 KB
+loaded [READY BOT]
+wrote 1048576 bytes in 256 records + tape mark, 18.6 s (55 KB/s) [READY]
+wrote 100001 bytes in 7 records + tape mark, 1.4 s (69 KB/s) [READY]
+wrote 777 bytes in 8 records + tape mark, 0.1 s (7 KB/s) [READY]
+[READY] position 1124 KB
+rewinding, 2399 ms of simulated tape travel
+at load point after 2477 ms [READY BOT]
+file 0: 256 records, 1048576 bytes, record sizes {4096}
+file 1: 7 records, 100001 bytes, record sizes {1697, 16384}
+file 2: 8 records, 777 bytes, record sizes {77, 100}
+-- end of data
+read 1048576 bytes in 256 records, 13.3 s (77 KB/s)
+read 100001 bytes in 7 records, 1.2 s (79 KB/s)
+read 777 bytes in 8 records, 0.0 s (19 KB/s)
+16a6d63b1f330208b9d2f8c4e8fdd373  A.bin
+16a6d63b1f330208b9d2f8c4e8fdd373  A.out
+c5ceb6d3607a91feea0225e5232cfb91  B.bin
+c5ceb6d3607a91feea0225e5232cfb91  B.out
+a7e98b385d0af5d786b4f7df9b66aada  C.bin
+a7e98b385d0af5d786b4f7df9b66aada  C.out
+[READY] position 1124 KB
+--- spacing
+spaced 256 records [READY TM]
+spaced 3 records [READY]
+spaced 2 records [READY]
+spaced 1 records [READY TM]
+[READY] position 1026 KB
+--- after reboot
+ 00:00:45  up   0:00,  0 users,  load average: 1.46, 0.00, 0.38
+[BOT] position 0 KB
+load: drive error, flags [BOT ERR] code 6
+load: drive error, flags [BOT ERR] code 6
+--- cold boot with fip-tape2
+ 00:00:48  up   0:00,  0 users,  load average: 1.59, 0.00, 0.42
+6a1ff2f6baaa695915368592add677e9  /boot/fip.bin
+[BOT] position 0 KB
+loaded [READY BOT]
+file 0: 256 records, 1048576 bytes, record sizes {4096}
+file 1: 7 records, 100001 bytes, record sizes {1697, 16384}
+file 2: 8 records, 777 bytes, record sizes {77, 100}
+-- end of data
+read 100001 bytes in 7 records, 1.2 s (79 KB/s)
+c5ceb6d3607a91feea0225e5232cfb91  B.bin
+c5ceb6d3607a91feea0225e5232cfb91  B.again
+ioctl=0,0 ticks 13954 -> 14156: 202 ticks in 1 s; FreeRTOS up 70.8 s
+SD via FreeRTOS -> ioctl=0 status 6 (no 55AA signature) block-0 byte sum 4306 in 107 ms

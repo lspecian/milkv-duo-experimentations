@@ -1,0 +1,29 @@
+ 00:00:45  up   0:00,  0 users,  load average: 1.46, 0.00, 0.38
+bb97828d10b8323b120593d96ce914c5  /boot/fip.bin
+ioctl=0,0 ticks 9711 -> 9912: 201 ticks in 1 s; FreeRTOS up 49.6 s
+loaded [READY BOT]
+bit-bang      : 128 blocks in  748.4 ms =     86 KB/s, status 0, sum 8330662
+SPI2 11.72 MHz: 128 blocks in   64.6 ms =    991 KB/s, status 0, sum 8330662
+SPI2 15.62 MHz: 128 blocks in   51.9 ms =   1233 KB/s, status 0, sum 8330662
+SPI2 18.75 MHz: 128 blocks in   45.5 ms =   1408 KB/s, status 0, sum 8330662
+--- 1 MB file, 16 KB records
+wrote 1048576 bytes in 64 records + tape mark, 1.4 s (731 KB/s) [READY]
+read 1048576 bytes in 64 records, 1.3 s (798 KB/s)
+16a6d63b1f330208b9d2f8c4e8fdd373  A.bin
+16a6d63b1f330208b9d2f8c4e8fdd373  /tmp/A.out
+--- 1 MB file, 4 KB records
+wrote 1048576 bytes in 256 records + tape mark, 2.9 s (350 KB/s) [READY]
+read 1048576 bytes in 256 records, 1.9 s (535 KB/s)
+16a6d63b1f330208b9d2f8c4e8fdd373  /tmp/A.out
+--- session1 mount/export
+mounted tapes/session1.tap: 274 records + marks in 3.4 s
+exported /tmp/s1.tap: 3 files, 271 records, 1149354 bytes
+c5dc94bf3e6730feb7550683b36ab7f9  tapes/session1.tap
+c5dc94bf3e6730feb7550683b36ab7f9  /tmp/s1.tap
+--- recovery after a forced failure
+SPI2 23.44 MHz: 128 blocks in  325.7 ms =    196 KB/s, status 5, sum 8395512
+SD link: SPI2 hardware, divider 16, 11.72 MHz
+file 0: 256 records, 1048576 bytes, record sizes {4096}
+file 1: 7 records, 100001 bytes, record sizes {1697, 16384}
+file 2: 8 records, 777 bytes, record sizes {77, 100}
+-- end of data

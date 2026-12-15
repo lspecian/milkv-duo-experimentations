@@ -1,0 +1,18 @@
+mount -t proc proc /proc; e2fsck -fy /dev/mmcblk0p2; echo FSCK_EXIT=$?
+e2fsck 1.46.2 (28-Feb-2021)
+Last group block bitmap uninitialized.  Fix? yes
+
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+Block bitmap differences:  -(19718212--19726336)
+Fix? yes
+
+
+rootfs: ***** FILE SYSTEM WAS MODIFIED *****
+rootfs: ***** REBOOT SYSTEM *****
+rootfs: 7946/1232896 files (0.5% non-contiguous), 352124/19726337 blocks
+FSCK_EXIT=3
+/ # 

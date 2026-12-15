@@ -1,0 +1,8 @@
+label: dos
+label-id: 0x7b63a205
+device: /dev/mmcblk0
+unit: sectors
+sector-size: 512
+
+/dev/mmcblk0p1 : start=           1, size=      262144, type=c, bootable
+/dev/mmcblk0p2 : start=      262145, size=     1572864, type=83

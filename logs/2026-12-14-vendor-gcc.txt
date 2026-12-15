@@ -1,0 +1,12 @@
+== vec-scalar
+  dot = 24570 (expect 24570)  add ok
+  dot f32:   593.4 ms     276 MFLOP/s
+  add i32:   794.3 ms     103 Mop/s
+== vec-vector-fast
+  dot = 24570 (expect 24570)  add ok
+  dot f32:   592.0 ms     277 MFLOP/s
+  add i32:   592.1 ms     138 Mop/s
+== vec-intrin
+  dot = 24570 (expect 24570)  add ok
+  dot f32:   108.1 ms    1516 MFLOP/s
+  add i32:   297.4 ms     275 Mop/s

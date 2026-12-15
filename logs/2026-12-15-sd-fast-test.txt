@@ -1,0 +1,49 @@
+ 00:00:47  up   0:00,  0 users,  load average: 1.59, 0.00, 0.42
+1c7e2c93e54d28137377bd39e68f66bf  /boot/fip.bin
+ioctl=0,0 ticks 10107 -> 10307: 200 ticks in 1 s; FreeRTOS up 51.5 s
+GPIO input read : 261.4 cycles = 373 ns per access (700 MHz)
+GPIO data write : 260.9 cycles = 373 ns per access (700 MHz)
+RAM read (cached): 4.2 cycles = 6 ns per access (700 MHz)
+SD via FreeRTOS -> ioctl=0 status 0 (ok) block-0 byte sum 1538 in 107 ms
+FreeRTOS shared buffer at 0x83f4a240 (16 KB = 32 blocks)
+--- Linux mapping O_SYNC
+RTOS->Linux fill + flush   : rtos sum 2088960, linux sum 2088960, wrong bytes 0/16384
+RTOS->Linux fill, no flush : rtos sum 2088960, linux sum 2089216, wrong bytes 4608/16384
+Linux->RTOS invalidate  : linux wrote sum 2088960, rtos read sum 2088640 MISMATCH
+Linux->RTOS no invalidate: linux wrote sum 2088960, rtos read sum 2088192 MISMATCH
+SD read  1 blocks from lba 0: status 0 rtos sum 1538 linux sum 1538 match in 8 ms (56 KB/s incl. ~15 ms mailbox), MBR sig 55aa
+SD read  8 blocks from lba 0: status 0 rtos sum 1538 linux sum 1538 match in 50 ms (79 KB/s incl. ~15 ms mailbox)
+SD read 32 blocks from lba 0: status 0 rtos sum 1538 linux sum 1538 match in 193 ms (83 KB/s incl. ~15 ms mailbox)
+SD read  1 blocks from lba 0: status 0 rtos sum 1538 linux sum 1538 match in 8 ms (56 KB/s incl. ~15 ms mailbox), MBR sig 55aa
+SD read  8 blocks from lba 0: status 0 rtos sum 1538 linux sum 1538 match in 50 ms (79 KB/s incl. ~15 ms mailbox)
+SD read 32 blocks from lba 0: status 0 rtos sum 1538 linux sum 1538 match in 193 ms (83 KB/s incl. ~15 ms mailbox)
+== run 1
+FreeRTOS shared buffer at 0x83f4a240 (16 KB = 32 blocks)
+Linux->RTOS invalidate  : linux wrote sum 2088960, rtos read sum 2088960 OK
+Linux->RTOS no invalidate: linux wrote sum 2088960, rtos read sum 2088192 MISMATCH
+RTOS->Linux fill + flush   : rtos sum 2088960, linux sum 2088960, wrong bytes 0/16384
+RTOS->Linux fill, no flush : rtos sum 2088960, linux sum 2089216, wrong bytes 4608/16384
+== run 2
+FreeRTOS shared buffer at 0x83f4a240 (16 KB = 32 blocks)
+Linux->RTOS invalidate  : linux wrote sum 2088960, rtos read sum 2088960 OK
+Linux->RTOS no invalidate: linux wrote sum 2088960, rtos read sum 2088192 MISMATCH
+RTOS->Linux fill + flush   : rtos sum 2088960, linux sum 2088960, wrong bytes 0/16384
+RTOS->Linux fill, no flush : rtos sum 2088960, linux sum 2089216, wrong bytes 4608/16384
+== run 3
+FreeRTOS shared buffer at 0x83f4a240 (16 KB = 32 blocks)
+Linux->RTOS invalidate  : linux wrote sum 2088960, rtos read sum 2088960 OK
+Linux->RTOS no invalidate: linux wrote sum 2088960, rtos read sum 2088192 MISMATCH
+RTOS->Linux fill + flush   : rtos sum 2088960, linux sum 2088960, wrong bytes 0/16384
+RTOS->Linux fill, no flush : rtos sum 2088960, linux sum 2089216, wrong bytes 4608/16384
+== run 4
+FreeRTOS shared buffer at 0x83f4a240 (16 KB = 32 blocks)
+Linux->RTOS invalidate  : linux wrote sum 2088960, rtos read sum 2088960 OK
+Linux->RTOS no invalidate: linux wrote sum 2088960, rtos read sum 2088192 MISMATCH
+RTOS->Linux fill + flush   : rtos sum 2088960, linux sum 2088960, wrong bytes 0/16384
+RTOS->Linux fill, no flush : rtos sum 2088960, linux sum 2089216, wrong bytes 4608/16384
+== run 5
+FreeRTOS shared buffer at 0x83f4a240 (16 KB = 32 blocks)
+Linux->RTOS invalidate  : linux wrote sum 2088960, rtos read sum 2088960 OK
+Linux->RTOS no invalidate: linux wrote sum 2088960, rtos read sum 2088192 MISMATCH
+RTOS->Linux fill + flush   : rtos sum 2088960, linux sum 2088960, wrong bytes 0/16384
+RTOS->Linux fill, no flush : rtos sum 2088960, linux sum 2089216, wrong bytes 4608/16384

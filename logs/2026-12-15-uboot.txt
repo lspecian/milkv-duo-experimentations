@@ -1,0 +1,105 @@
+# U-Boot session 2026-12-15 via CH340G/COM7
+cv180x_c906# version
+U-Boot 2021.10 (Nov 22 2024 - 11:30:48 +0800)cvitek_cv180x
+riscv64-unknown-linux-musl-gcc (Xuantie-900 linux-5.10.4 musl gcc Toolchain V2.6.1 B-20220906) 10.2.0
+GNU ld (GNU Binutils) 2.35
+cv180x_c906# printenv
+BOOT_PART_OFFSET=0x0
+BOOT_PART_SIZE=0x40000
+ROOTFS_PART_OFFSET=0x40000
+ROOTFS_PART_SIZE=0x180100
+baudrate=115200
+bootcmd=run sdboot
+bootdelay=1
+consoledev=ttyS0
+fdtcontroladdr=81beed10
+gatewayip=192.168.0.11
+ipaddr=192.168.0.3
+netdev=eth0
+netmask=255.255.255.0
+othbootargs=earlycon=sbi riscv.fwsz=0x80000  loglevel=9
+root=root=/dev/mmcblk0p2 rootwait rw
+sdboot=setenv bootargs ${reserved_mem} ${root} ${mtdparts} console=$consoledev,$baudrate $othbootargs;echo Boot from SD ...;mmc dev 0 && fatload mmc 0 ${uImage_addr} boot.sd; if test $? -eq 0; then bootm ${uImage_addr}#config-cv1800b_milkv_duo_sd;fi;
+serverip=192.168.56.101
+stderr=serial
+stdin=serial
+stdout=serial
+uImage_addr=0x81400000
+update_addr=0x82473000
+Environment size: 717/131068 bytes
+cv180x_c906# bdinfo
+Unknown command 'bdinfo' - try 'help'
+cv180x_c906# mmc info
+Device: cv-sd@4310000
+Manufacturer ID: b1
+OEM: 4847
+Name: SD32G 
+Bus Speed: 25000000
+Mode: MMC legacy
+Rd Block Len: 512
+SD version 3.0
+High Capacity: Yes
+Capacity: 29.2 GiB
+Bus Width: 4-bit
+Erase Group Size: 512 Bytes
+cv180x_c906# help
+?         - alias for 'help'
+base      - print or set address offset
+bootm     - boot application image from memory
+cmp       - memory compare
+cp        - memory copy
+cvi_update- cvi_update [eth, sd, usb]- check boot status and update if necessary
+cvi_utask - bootloader control block command
+echo      - echo args to console
+efuser    - Read efuse
+efuser_dump- Read/Dump efuse
+efusew    - Write efuse
+efusew_word- Write word to efuse
+env       - environment handling commands
+exit      - exit script
+false     - do nothing, unsuccessfully
+fatinfo   - print information about filesystem
+fatload   - load binary file from a dos filesystem
+fatls     - list files in a directory (default /)
+fatmkdir  - create a directory
+fatrm     - delete a file
+fatsize   - determine a file's size
+fatwrite  - write file into a dos filesystem
+fstype    - Look up a filesystem type
+fstypes   - List supported filesystem types
+help      - print command description/usage
+ln        - Create a symbolic link
+load      - load binary file from a filesystem
+loop      - infinite loop on address range
+ls        - list files in a directory (default /)
+md        - memory display
+mm        - memory modify (auto-incrementing address)
+mmc       - MMC sub system
+mmcinfo   - display MMC info
+mw        - memory write (fill)
+net       - NET sub-system
+nm        - memory modify (constant address)
+panic     - Panic with optional message
+part      - disk partition related commands
+printenv  - print environment variables
+random    - fill memory with random pattern
+reset     - Perform RESET of the CPU
+run       - run commands in an environment variable
+save      - save file to a filesystem
+setenv    - set environment variables
+showvar   - print local hushshell variables
+size      - determine a file's size
+test      - minimal test like /bin/sh
+true      - do nothing, successfully
+version   - print monitor, compiler and linker version
+cv180x_c906# part list mmc 0
+Partition Map for MMC device 0  --   Partition Type: DOS
+Part	Start Sector	Num Sectors	UUID		Type
+  1	1         	262144    	7b63a205-01	0c Boot
+  2	262145    	1572864   	7b63a205-02	83
+cv180x_c906# fatls mmc 0
+   317952   fip.bin
+  2981676   boot.sd
+            System Volume Information/
+2 file(s), 1 dir(s)
+cv180x_c906# 

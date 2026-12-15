@@ -1,0 +1,20 @@
+diff --git a/freertos/cvitek/task/comm/src/riscv64/comm_main.c b/freertos/cvitek/task/comm/src/riscv64/comm_main.c
+index 502f5f7a..b449c69b 100644
+--- a/freertos/cvitek/task/comm/src/riscv64/comm_main.c
++++ b/freertos/cvitek/task/comm/src/riscv64/comm_main.c
+@@ -149,9 +149,12 @@ void prvCmdQuRunTask(void *pvParameters)
+ 				printf("recv cmd(%d) from C906B...send [0x%x] to C906B\n", rtos_cmdq.cmd_id, rtos_cmdq.param_ptr);
+ 				goto send_label;
+ 			case CMD_TEST_B:
+-				//nothing to do
+-				printf("nothing to do...\n");
+-				break;
++				/* milkv-duo demo (2026-12-15): reply with the FreeRTOS tick count (200 Hz) */
++				rtos_cmdq.cmd_id = CMD_TEST_B;
++				rtos_cmdq.param_ptr = (unsigned int)xTaskGetTickCount();
++				rtos_cmdq.resv.valid.rtos_valid = 1;
++				rtos_cmdq.resv.valid.linux_valid = 0;
++				goto send_label;
+ 			case CMD_TEST_C:
+ 				rtos_cmdq.cmd_id = CMD_TEST_C;
+ 				rtos_cmdq.param_ptr = 0x55aa;

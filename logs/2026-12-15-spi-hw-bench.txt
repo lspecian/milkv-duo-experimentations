@@ -1,0 +1,12 @@
+[v] SPI2_SCK
+   400000 Hz: raw      43 KB/s | 4 blocks from LBA 0:     13 KB/s, 0 failed, sum 4306, first bytes [44, 55, 4f, 54, 41, 50, 45, 31]
+   400000 Hz: raw      43 KB/s | 64 blocks from LBA 2048:     13 KB/s, 0 failed, sum 4165960, first bytes [00, 10, 00, 00, 26, 4d, ea, 06]
+  1000000 Hz: raw     108 KB/s | 64 blocks from LBA 2048:     32 KB/s, 0 failed, sum 4165960, first bytes [00, 10, 00, 00, 26, 4d, ea, 06]
+  2000000 Hz: raw     214 KB/s | 64 blocks from LBA 2048:     63 KB/s, 0 failed, sum 4165960, first bytes [00, 10, 00, 00, 26, 4d, ea, 06]
+  4000000 Hz: raw     410 KB/s | 64 blocks from LBA 2048:    119 KB/s, 0 failed, sum 4165960, first bytes [00, 10, 00, 00, 26, 4d, ea, 06]
+  8000000 Hz: raw     804 KB/s | 64 blocks from LBA 2048:    227 KB/s, 0 failed, sum 4165960, first bytes [00, 10, 00, 00, 26, 4d, ea, 06]
+ 12000000 Hz: raw    1177 KB/s | 64 blocks from LBA 2048:    322 KB/s, 0 failed, sum 4165960, first bytes [00, 10, 00, 00, 26, 4d, ea, 06]
+ 16000000 Hz: raw    1530 KB/s | 64 blocks from LBA 2048:    405 KB/s, 0 failed, sum 4165960, first bytes [00, 10, 00, 00, 26, 4d, ea, 06]
+ 24000000 Hz: raw    2188 KB/s | 64 blocks from LBA 2048:      9 KB/s, 63 failed, sum 61791, first bytes []
+ 32000000 Hz: raw    2595 KB/s | 64 blocks from LBA 2048:     11 KB/s, 63 failed, sum 61791, first bytes []
+[v] GP6
