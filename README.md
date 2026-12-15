@@ -8,6 +8,11 @@ is the virtual tape library, in a terminal and in the browser.
 
 ![Web tape library](docs/img/duo-tape-web.gif)
 
+> **A note on the design.** The tape drive is a demonstration of the two-core plumbing, not a recommended
+> architecture: storage belongs on Linux, and the real-time core earns its place on timing-critical I/O.
+> See [Is this a good architecture?](docs/tape-drive.md#is-this-a-good-architecture-honestly-no-its-a-demonstration)
+> for why, what a sensible split looks like, and better uses for the second core.
+
 ## Guides
 1. [Bring-up](docs/bring-up.md): image, USB networking, SSH, Ethernet, Rust on the board
 2. [Serial console and U-Boot](docs/serial-console.md): wiring, the boot chain, rescue shell

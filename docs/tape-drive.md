@@ -107,3 +107,50 @@ duo-tape bench                # read speed at several clocks
 
 Bit-banging tops out near 110 KB/s: each access to the always-on GPIO bank takes 373 ns, and a bit needs three.
 At 18.75 MHz reads reach 1.4 MB/s; 23.4 MHz fails on this wiring. Every figure was checked with matching md5s.
+
+## Is this a good architecture? Honestly: no, it's a demonstration
+
+The tape drive works, and every number above is measured, but as a storage design it puts the work on the
+wrong core:
+
+- **Linux should own the SD card.** It already has drivers for an SPI-wired card (`mmc_spi` makes it a normal
+  block device), plus caching and filesystems. Driving the card from FreeRTOS and handing blocks over adds work
+  and adds nothing.
+- **Every record crosses the cores twice:** a mailbox request and a copy through a 16 KB buffer that Linux must
+  map uncached. That means slow memory access, a 16 KB record limit, and a wait per record instead of a stream.
+- **The real-time core has no real-time job here.** Nothing outside the board needs exact timing; the reel and
+  rewind timing is simulated, and Linux could fake it with a timer just as well.
+- **The SPI link is the bottleneck anyway** (~1 MB/s on jumper wires), so moving the card wouldn't change speed
+  much; it would remove copies and complexity.
+
+**Where the split would be right:** in the original 2004 setup, the timing-critical part was the **wire interface
+to the host**, the strobes and handshakes of a Pertec-style parallel bus, which must be answered within
+microseconds. A sensible version on this board:
+
+```mermaid
+flowchart LR
+  HOST["host machine<br/>(parallel tape bus)"] <-- "GPIO, strobes answered in µs" --> RT
+  subgraph Duo
+    RT["FreeRTOS: bus interface,<br/>timing, status lines"]
+    RING["ring buffer in shared memory<br/>(filled ahead, flushed/invalidated)"]
+    LX["Linux: .tap files, library,<br/>UI, network, SD card"]
+    RT <--> RING <--> LX
+    LX -. "mailbox: load, rewind, buffer low" .-> RT
+  end
+```
+
+FreeRTOS never waits for Linux in the middle of a transfer, and the mailbox only carries control. What carries
+over from this repo unchanged: the mailbox tool, the shared buffer and its cache rules, the build and flash
+procedure, and the measurements.
+
+### Good jobs for the second core
+Work where **timing matters more than throughput**, or that must keep running whatever Linux is doing:
+- **Emulating or bridging timing-critical buses:** old parallel interfaces (tape, printer, instrument buses),
+  RS-485 protocols with strict inter-frame gaps, bit-banged protocols with tight timing (addressable LEDs).
+- **Control loops and motion:** steppers, motors, PWM that must not jitter when Linux is busy
+  (compare the LED blink: exact under load from FreeRTOS, 6.5 % slow from Linux).
+- **Fixed-rate sampling:** reading a sensor or ADC at an exact rate into a buffer that Linux collects in bulk.
+- **A supervisor:** a watchdog or safe-state controller that keeps working if Linux hangs or reboots.
+- **Fast response at power-on:** FreeRTOS is up before Linux has finished booting.
+
+Bulk storage, networking, files and UIs belong on Linux.
