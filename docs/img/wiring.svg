@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 670" width="820" height="670" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+<rect width="820" height="670" fill="#ffffff"/>
+<text x="24" y="32" font-size="18" font-weight="600" fill="#111827">Milk-V Duo wiring used in this repo</text>
+<text x="24" y="52" fill="#4b5563">Pico-style pin numbers, pin 1 next to the USB-C. Check the labels printed on your board before connecting.</text>
+<rect x="330" y="84" width="160" height="524" rx="10" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<rect x="380" y="604" width="60" height="26" rx="6" fill="#d1d5db" stroke="#6b7280"/>
+<text x="410" y="622" text-anchor="middle" fill="#111827">USB-C</text>
+<text x="410" y="104" text-anchor="middle" fill="#6b7280">Duo (CV1800B)</text>
+<circle cx="348" cy="584" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="588" fill="#111827">GP0</text>
+<circle cx="348" cy="560" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="564" fill="#111827">GP1</text>
+<circle cx="348" cy="536" r="6" fill="#111827" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="540" fill="#111827">GND</text>
+<circle cx="348" cy="512" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="516" fill="#111827">GP2</text>
+<circle cx="348" cy="488" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="492" fill="#111827">GP3</text>
+<circle cx="348" cy="464" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="468" fill="#111827">GP4</text>
+<circle cx="348" cy="440" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="444" fill="#111827">GP5</text>
+<circle cx="348" cy="416" r="6" fill="#111827" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="420" fill="#111827">GND</text>
+<circle cx="348" cy="392" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="396" fill="#111827">GP6</text>
+<circle cx="348" cy="368" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="372" fill="#111827">GP7</text>
+<circle cx="348" cy="344" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="348" fill="#111827">GP8</text>
+<circle cx="348" cy="320" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="324" fill="#111827">GP9</text>
+<circle cx="348" cy="296" r="6" fill="#111827" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="300" fill="#111827">GND</text>
+<circle cx="348" cy="272" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="276" fill="#111827">GP10</text>
+<circle cx="348" cy="248" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="252" fill="#111827">GP11</text>
+<circle cx="348" cy="224" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="228" fill="#111827">GP12</text>
+<circle cx="348" cy="200" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="204" fill="#111827">GP13</text>
+<circle cx="348" cy="176" r="6" fill="#111827" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="180" fill="#111827">GND</text>
+<circle cx="348" cy="152" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="156" fill="#111827">GP14</text>
+<circle cx="348" cy="128" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="360" y="132" fill="#111827">GP15</text>
+<circle cx="472" cy="128" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="132" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="152" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="156" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="176" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="180" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="200" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="204" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="224" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="228" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="248" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="252" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="272" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="276" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="296" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="300" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="320" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="324" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="344" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="348" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="368" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="372" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="392" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="396" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="416" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="420" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="440" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="444" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="464" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="468" text-anchor="end" fill="#111827"></text>
+<circle cx="472" cy="488" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="492" text-anchor="end" fill="#111827">3V3</text>
+<circle cx="472" cy="512" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="516" text-anchor="end" fill="#111827">3V3_EN</text>
+<circle cx="472" cy="536" r="6" fill="#111827" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="540" text-anchor="end" fill="#111827">GND</text>
+<circle cx="472" cy="560" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="564" text-anchor="end" fill="#111827">VSYS</text>
+<circle cx="472" cy="584" r="6" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="460" y="588" text-anchor="end" fill="#111827">VBUS</text>
+<line x1="250" y1="584" x2="341" y2="584" stroke="#15803d" stroke-width="2.5"/><circle cx="250" cy="584" r="5" fill="#15803d"/><text x="238" y="588" text-anchor="end" fill="#111827">SHT3x SCL</text>
+<line x1="250" y1="560" x2="341" y2="560" stroke="#15803d" stroke-width="2.5"/><circle cx="250" cy="560" r="5" fill="#15803d"/><text x="238" y="564" text-anchor="end" fill="#111827">SHT3x SDA</text>
+<line x1="250" y1="536" x2="341" y2="536" stroke="#15803d" stroke-width="2.5"/><circle cx="250" cy="536" r="5" fill="#15803d"/><text x="238" y="540" text-anchor="end" fill="#111827">SHT3x GND</text>
+<line x1="250" y1="416" x2="341" y2="416" stroke="#c2410c" stroke-width="2.5"/><circle cx="250" cy="416" r="5" fill="#c2410c"/><text x="238" y="420" text-anchor="end" fill="#111827">SD module GND</text>
+<line x1="250" y1="392" x2="341" y2="392" stroke="#c2410c" stroke-width="2.5"/><circle cx="250" cy="392" r="5" fill="#c2410c"/><text x="238" y="396" text-anchor="end" fill="#111827">SD SCK</text>
+<line x1="250" y1="368" x2="341" y2="368" stroke="#c2410c" stroke-width="2.5"/><circle cx="250" cy="368" r="5" fill="#c2410c"/><text x="238" y="372" text-anchor="end" fill="#111827">SD MOSI</text>
+<line x1="250" y1="344" x2="341" y2="344" stroke="#c2410c" stroke-width="2.5"/><circle cx="250" cy="344" r="5" fill="#c2410c"/><text x="238" y="348" text-anchor="end" fill="#111827">SD MISO</text>
+<line x1="250" y1="320" x2="341" y2="320" stroke="#c2410c" stroke-width="2.5"/><circle cx="250" cy="320" r="5" fill="#c2410c"/><text x="238" y="324" text-anchor="end" fill="#111827">SD CS</text>
+<line x1="250" y1="224" x2="341" y2="224" stroke="#1d4ed8" stroke-width="2.5"/><circle cx="250" cy="224" r="5" fill="#1d4ed8"/><text x="238" y="228" text-anchor="end" fill="#111827">CH340 RXD (Duo TX)</text>
+<line x1="250" y1="200" x2="341" y2="200" stroke="#1d4ed8" stroke-width="2.5"/><circle cx="250" cy="200" r="5" fill="#1d4ed8"/><text x="238" y="204" text-anchor="end" fill="#111827">CH340 TXD (Duo RX)</text>
+<line x1="250" y1="176" x2="341" y2="176" stroke="#1d4ed8" stroke-width="2.5"/><circle cx="250" cy="176" r="5" fill="#1d4ed8"/><text x="238" y="180" text-anchor="end" fill="#111827">CH340 GND</text>
+<line x1="479" y1="584" x2="560" y2="584" stroke="#c2410c" stroke-width="2.5"/><circle cx="560" cy="584" r="5" fill="#c2410c"/><text x="572" y="588" fill="#111827" font-weight="400">SD module VCC (5 V)</text>
+<line x1="479" y1="488" x2="560" y2="488" stroke="#15803d" stroke-width="2.5"/><circle cx="560" cy="488" r="5" fill="#15803d"/><text x="572" y="492" fill="#111827" font-weight="400">SHT3x VIN (3.3 V)</text>
+<line x1="479" y1="512" x2="560" y2="512" stroke="#b91c1c" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="560" cy="512" r="5" fill="#b91c1c"/><text x="572" y="516" fill="#b91c1c" font-weight="600">OFF SWITCH: no wire here</text>
+<circle cx="560" cy="110" r="6" fill="#15803d"/><text x="574" y="114" fill="#111827">SHT3x room sensor (I2C0)</text>
+<circle cx="560" cy="132" r="6" fill="#1d4ed8"/><text x="574" y="136" fill="#111827">CH340G serial adapter, jumper on 3V3</text>
+<circle cx="560" cy="154" r="6" fill="#c2410c"/><text x="574" y="158" fill="#111827">Catalex SD module (SPI2)</text>
+<text x="24" y="654" fill="#6b7280">Wire with everything unplugged; plug in the Duo first, the serial adapter after. Unlabelled right-column pins are not used here.</text>
+<text x="320" y="588" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">1</text>
+<text x="320" y="564" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">2</text>
+<text x="320" y="540" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">3</text>
+<text x="320" y="516" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">4</text>
+<text x="320" y="492" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">5</text>
+<text x="320" y="468" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">6</text>
+<text x="320" y="444" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">7</text>
+<text x="320" y="420" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">8</text>
+<text x="320" y="396" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">9</text>
+<text x="320" y="372" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">10</text>
+<text x="320" y="348" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">11</text>
+<text x="320" y="324" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">12</text>
+<text x="320" y="300" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">13</text>
+<text x="320" y="276" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">14</text>
+<text x="320" y="252" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">15</text>
+<text x="320" y="228" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">16</text>
+<text x="320" y="204" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">17</text>
+<text x="320" y="180" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">18</text>
+<text x="320" y="156" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">19</text>
+<text x="320" y="132" text-anchor="end" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">20</text>
+<text x="500" y="132" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">21</text>
+<text x="500" y="156" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">22</text>
+<text x="500" y="180" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">23</text>
+<text x="500" y="204" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">24</text>
+<text x="500" y="228" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">25</text>
+<text x="500" y="252" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">26</text>
+<text x="500" y="276" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">27</text>
+<text x="500" y="300" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">28</text>
+<text x="500" y="324" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">29</text>
+<text x="500" y="348" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">30</text>
+<text x="500" y="372" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">31</text>
+<text x="500" y="396" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">32</text>
+<text x="500" y="420" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">33</text>
+<text x="500" y="444" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">34</text>
+<text x="500" y="468" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">35</text>
+<text x="500" y="492" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">36</text>
+<text x="500" y="516" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">37</text>
+<text x="500" y="540" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">38</text>
+<text x="500" y="564" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">39</text>
+<text x="500" y="588" fill="#6b7280" stroke="#ffffff" stroke-width="4" paint-order="stroke">40</text>
+</svg>
