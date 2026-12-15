@@ -143,6 +143,36 @@ FreeRTOS never waits for Linux in the middle of a transfer, and the mailbox only
 over from this repo unchanged: the mailbox tool, the shared buffer and its cache rules, the build and flash
 procedure, and the measurements.
 
+### Measured: Linux owning the card instead
+To check the claim above, `duo-sdlinux` drives the **same card, same wires, same SPI2 controller** from Linux
+user space (spidev, CS as a GPIO, multi-block commands), writing far past the tape area. This kernel has no
+`mmc_spi` driver, so a kernel-side driver is untested. Hand the pins over and back:
+
+```sh
+duo-tape speed 0                                   # FreeRTOS lets go of the pins
+for p in GP6/SPI2_SCK GP7/SPI2_SDO GP8/SPI2_SDI; do duo-pinmux -w $p; done
+duo-sdlinux 11718750 3000000 128 write B8.bin      # HZ LBA BLOCKS_PER_COMMAND write FILE
+duo-sdlinux 11718750 3000000 128 read B8.out 8388608
+echo 370 > /sys/class/gpio/unexport; duo-tape speed 16; duo-tape load   # back to FreeRTOS
+```
+
+8 MB random file, identical checksums in every run (`logs/2026-12-15-linux-owns-sd.txt`):
+
+| Who drives the card | Clock | Write | Read | Linux CPU write / read |
+|---|---|---|---|---|
+| Linux, spidev | 11.72 MHz | 716 KB/s | 823 KB/s | 30 % / 27 % |
+| FreeRTOS drive | 11.72 MHz | 712 KB/s | 671 KB/s | ~7 % / ~17 % |
+| Linux, spidev | 18.75 MHz | 1,019 KB/s | 1,189 KB/s | 46 % / 39 % |
+| FreeRTOS drive | 18.75 MHz | 774 KB/s | 855 KB/s | ~7 % / ~22 % |
+
+- **Throughput:** Linux matches the drive at 11.7 MHz and pulls ahead at 18.75 MHz. It moves 64 KB per
+  command with no mailbox round trip and no uncached copy; the drive pays both on every 16 KB record.
+- **Cost:** Linux's only core is 25–46 % busy doing it. With FreeRTOS doing the work, Linux sits at ~7 % on
+  writes and 17–22 % on reads (the copy out of the uncached buffer).
+- So the honest summary: **for storage, Linux should own the card**; the second core's real value here is
+  taking load off Linux, which matters only if Linux has other work. A kernel driver would likely cut the CPU
+  cost further; not measured.
+
 ### Good jobs for the second core
 Work where **timing matters more than throughput**, or that must keep running whatever Linux is doing:
 - **Emulating or bridging timing-critical buses:** old parallel interfaces (tape, printer, instrument buses),

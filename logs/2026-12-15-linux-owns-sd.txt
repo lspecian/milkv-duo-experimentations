@@ -1,0 +1,52 @@
+SD link: bit-banged GPIO
+[v] SPI2_SCK
+[v] GP9
+16a6d63b1f330208b9d2f8c4e8fdd373  A.bin
+59bc061229c7a0d3cf16f41da13984ec  B8.bin
+--- Linux owns the card, 11.72 MHz
+write 1048576 bytes at 11.72 MHz, 32 blocks/command: 1.60 s = 641 KB/s, Linux CPU 0.47 s (29 %), 6707 ioctls
+read 1048576 bytes at 11.72 MHz, 32 blocks/command: 1.21 s = 848 KB/s, Linux CPU 0.34 s (28 %), 4760 ioctls
+16a6d63b1f330208b9d2f8c4e8fdd373  /tmp/a.out
+write 1048576 bytes at 11.72 MHz, 128 blocks/command: 1.53 s = 670 KB/s, Linux CPU 0.44 s (29 %), 6268 ioctls
+read 1048576 bytes at 11.72 MHz, 128 blocks/command: 1.18 s = 867 KB/s, Linux CPU 0.31 s (26 %), 4283 ioctls
+16a6d63b1f330208b9d2f8c4e8fdd373  /tmp/a.out
+write 8388608 bytes at 11.72 MHz, 128 blocks/command: 15.16 s = 540 KB/s, Linux CPU 3.67 s (24 %), 50021 ioctls
+Killed
+              total        used        free      shared  buff/cache   available
+Mem:             28          14           4           0          10          11
+--- Linux, 11.72 MHz, 8 MB, streaming
+write 8388608 bytes at 11.72 MHz, 128 blocks/command: 11.45 s = 716 KB/s, Linux CPU 3.41 s (30 %), 50100 ioctls
+read 8388608 bytes at 11.72 MHz, 128 blocks/command: 9.95 s = 823 KB/s, Linux CPU 2.70 s (27 %), 34082 ioctls
+59bc061229c7a0d3cf16f41da13984ec  B8.bin
+59bc061229c7a0d3cf16f41da13984ec  B8.out
+--- Linux, 18.75 MHz, 8 MB
+write 8388608 bytes at 18.75 MHz, 128 blocks/command: 8.04 s = 1019 KB/s, Linux CPU 3.73 s (46 %), 50343 ioctls
+read 8388608 bytes at 18.75 MHz, 128 blocks/command: 6.89 s = 1189 KB/s, Linux CPU 2.66 s (39 %), 34101 ioctls
+59bc061229c7a0d3cf16f41da13984ec  B8.out
+loaded [READY BOT]
+--- FreeRTOS owns the card, 11.72 MHz, 8 MB as 16 KB records
+wrote 8388608 bytes in 512 records + tape mark, 11.5 s (712 KB/s) [READY]
+real	0m 14.07s
+user	0m 0.62s
+sys	0m 0.30s
+read 8388608 bytes in 512 records, 12.2 s (671 KB/s)
+real	0m 12.21s
+user	0m 1.03s
+sys	0m 1.05s
+59bc061229c7a0d3cf16f41da13984ec  B8.out
+--- FreeRTOS, 18.75 MHz
+SD link: SPI2 hardware, divider 10, 18.75 MHz
+wrote 8388608 bytes in 512 records + tape mark, 10.6 s (774 KB/s) [READY]
+real	0m 11.56s
+user	0m 0.50s
+sys	0m 0.29s
+read 8388608 bytes in 512 records, 9.6 s (855 KB/s)
+real	0m 9.60s
+user	0m 1.59s
+sys	0m 0.48s
+59bc061229c7a0d3cf16f41da13984ec  B8.out
+SD link: SPI2 hardware, divider 16, 11.72 MHz
+mounted tapes/session1.tap: 274 records + marks in 3.4 s
+at load point after 2484 ms [READY BOT]
+web 200
+web ok

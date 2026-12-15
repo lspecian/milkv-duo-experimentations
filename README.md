@@ -11,7 +11,8 @@ is the virtual tape library, in a terminal and in the browser.
 > **A note on the design.** The tape drive is a demonstration of the two-core plumbing, not a recommended
 > architecture: storage belongs on Linux, and the real-time core earns its place on timing-critical I/O.
 > See [Is this a good architecture?](docs/tape-drive.md#is-this-a-good-architecture-honestly-no-its-a-demonstration)
-> for why, what a sensible split looks like, and better uses for the second core.
+> for why, a measured comparison with Linux driving the card itself, what a sensible split looks like, and
+> better uses for the second core.
 
 ## Guides
 1. [Bring-up](docs/bring-up.md): image, USB networking, SSH, Ethernet, Rust on the board
@@ -42,6 +43,7 @@ flowchart LR
 | `duo-mbox/` | Linux ↔ FreeRTOS mailbox tool: ticks, blink, SD, shared-memory and timing tests |
 | `duo-vector/` | RVV 0.7.1 vector tests: hand-encoded Rust and vendor-GCC C |
 | `duo-sdbb/`, `duo-spibench/`, `duo-edges/` | Measurement tools: bit-banged SD, spidev benchmark, GPIO edge timer |
+| `duo-sdlinux/` | The same SD card driven from Linux (spidev, multi-block), for the comparison with the drive |
 | `duo-serial-bridge/` | Arduino sketch: USB-serial bridge for the console |
 | `fip/*.patch` | Changes to the SDK's FreeRTOS, in build order; `rtos-tape-spi-multi.patch` is the latest |
 | `tools/` | FreeRTOS build, boot-file inspection, serial-console scripts |
